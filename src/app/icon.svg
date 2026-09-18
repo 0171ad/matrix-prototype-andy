@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Matrix">
+  <rect width="32" height="32" fill="#010611" />
+  <g fill="#f6f6f6" transform="translate(16 16)">
+    <rect x="-2.6" y="-11" width="5.2" height="22" />
+    <rect x="-2.6" y="-11" width="5.2" height="22" transform="rotate(60)" />
+    <rect x="-2.6" y="-11" width="5.2" height="22" transform="rotate(120)" />
+  </g>
+</svg>

@@ -1,0 +1,342 @@
+/*
+ * interactions.css — the behaviour Webflow drove from its interactions engine,
+ * rewritten as CSS that React drives through custom properties. Loaded after
+ * matrix.css so these rules win.
+ */
+
+/* The hero pattern overhangs its box; Webflow set this inline on .grid-pattern. */
+.grid-pattern {
+  height: 110%;
+}
+
+/*
+ * Scrolling closes the pattern. HeroPattern sets --pattern-open from 1 to 0
+ * over the first 150px of scroll; panels lose their height and fade with it.
+ */
+.grid-panel {
+  --panel-height: 6rem;
+  height: calc(var(--panel-height) * var(--pattern-open, 1));
+  opacity: var(--pattern-open, 1);
+}
+
+/* Keep the narrow-screen panel height matrix.css sets for this breakpoint. */
+@media screen and (max-width: 479px) {
+  .grid-panel {
+    --panel-height: 4rem;
+  }
+}
+
+/* Tabs and filters are buttons and inputs here, not Webflow's anchors. */
+.tab-link-team__link,
+.radio-filter {
+  font-family: inherit;
+  font-weight: inherit;
+  text-align: left;
+}
+
+/* The published site marks the live tab with is--current and darkens its dot. */
+.tab-link-team__link.is--current {
+  color: var(--black);
+}
+
+.tab-link-team__link.is--current .tab-link-team__dot {
+  background-color: var(--black);
+}
+
+.radio-filter {
+  cursor: pointer;
+}
+
+.first-line-filter__wr {
+  border: 0;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+
+/* Announce filter results without showing a count the design doesn't have. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Grid placement. Webflow emitted these as per-node id rules (#w-node-…),
+ * which don't survive being rebuilt as components — they are restated here
+ * against the classes the same elements carry.
+ */
+
+/* Wordmark sits at the top-left of the nav grid rather than stretching. */
+.link-wrapper.align-left {
+  place-self: start;
+}
+
+/* The hero pattern fills the full height of its half. */
+.pattern-wrapper {
+  align-self: stretch;
+}
+
+/* Sticky intro columns hug their content instead of stretching the row. */
+.layout-left-col.is-sticky {
+  align-self: start;
+}
+
+/* Hero's bottom row: copyright centred between the tagline and the logo. */
+.layout-3-col.hide-tablet > div:nth-child(2) {
+  justify-self: center;
+}
+
+/*
+ * The published wordmark is three inline SVGs, so its line box carries a
+ * descender. next/image defaults these to vertical-align: middle, which loses
+ * it — put the baseline back so the mark keeps its published height.
+ */
+.logo img {
+  vertical-align: baseline;
+}
+
+
+
+/*
+ * Wordmark collapse. Leaving the top of the page reduces "matr*x" to the mark
+ * alone: .mask closes over "matr", the x slides under the mark and fades, and
+ * .logo shrinks to the mark's width. Scrolling back to the top reopens it.
+ *
+ * Widths, the slide distance and the durations are measured from the published
+ * site; the curve is the one the nav dot already uses. "matr" is clipped rather
+ * than faded, so its opacity is deliberately left alone.
+ */
+.logo {
+  --logo-ease: cubic-bezier(0.86, 0, 0.07, 1);
+  --logo-dur: 1s;
+  width: 8.75rem;
+  transition: width var(--logo-dur) var(--logo-ease);
+}
+
+.mask {
+  flex: none;
+  width: 5.75rem;
+  transition: width var(--logo-dur) var(--logo-ease);
+}
+
+.logo-right {
+  transition:
+    transform var(--logo-dur) var(--logo-ease),
+    opacity var(--logo-dur) var(--logo-ease);
+}
+
+.logo.is--collapsed {
+  width: 1.5rem;
+}
+
+.logo.is--collapsed .mask {
+  width: 0;
+}
+
+.logo.is--collapsed .logo-right {
+  opacity: 0;
+  transform: translateX(-1.5rem);
+}
+
+@media screen and (max-width: 767px) {
+  .logo {
+    --logo-dur: 0.5s;
+  }
+}
+
+/*
+ * The hero tagline is pinned to the bottom of the opening screen. HeroTagline
+ * retires it once the hero scrolls out of view, so it stops riding over the
+ * sections below and never lands on top of the footer.
+ */
+.fixed-foter__div {
+  transition:
+    opacity 0.4s ease,
+    visibility 0.4s;
+}
+
+.fixed-foter__div.is--retired {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/*
+ * Oversized wordmark, closing the page. The three pieces are fractions of the
+ * row rather than rem widths — 91 : 24 : 24 of a 139-unit wordmark — so it
+ * scales with the container instead of the root font size.
+ */
+.sitefoot {
+  background-color: var(--canvas);
+  padding-top: clamp(3rem, 8vw, 8rem);
+  padding-bottom: clamp(1.5rem, 3vw, 3rem);
+}
+
+.sitefoot__row {
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  align-items: end;
+}
+
+.sitefoot__row > :nth-child(2) {
+  justify-self: center;
+}
+
+.sitefoot__row > :nth-child(3) {
+  justify-self: end;
+}
+
+/*
+ * The partner mark was sized for the contact grid it used to sit in: a full-
+ * height box with a bottom margin, hidden entirely on mobile. In the page
+ * footer it's one of the four things that has to be there, at every width.
+ */
+.sitefoot__row .logo-wrapper.in-footer {
+  display: flex;
+  height: auto;
+  margin-bottom: 0;
+}
+
+@media screen and (max-width: 767px) {
+  .sitefoot__row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1rem;
+  }
+
+  .sitefoot__row > :nth-child(2),
+  .sitefoot__row > :nth-child(3) {
+    justify-self: start;
+  }
+}
+
+.logo.logo--display {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  align-items: flex-end;
+}
+
+.logo--display .mask {
+  width: 65.4676%;
+}
+
+.logo--display .logo-middle-right {
+  width: 34.5324%;
+}
+
+.logo--display .logo-left {
+  width: 100%;
+  height: auto;
+}
+
+.logo--display .logo-middle,
+.logo--display .logo-right {
+  width: 50%;
+  height: auto;
+}
+
+/*
+ * Portfolio list — expanding titles.
+ *
+ * Each company is a title that opens on hover or keyboard focus to show its
+ * sectors and status, washed in B1 light blue. The brand reserves the blues for
+ * artwork and light interaction states, which is exactly what this is.
+ *
+ * Closed is the default everywhere, so a touch device gets the clean list and
+ * the tags stay a pointer/keyboard affordance rather than doubling the height
+ * of a 147-row list.
+ */
+.mx-investments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 1.5rem;
+  align-items: start;
+}
+
+.mx-investment {
+  transition: background-color 0.3s ease;
+}
+
+.mx-investment:hover,
+.mx-investment:focus-within {
+  background-color: var(--b1);
+}
+
+.mx-investment__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  color: var(--deep-space-blue);
+  font-size: 1.75rem;
+  line-height: 1.06;
+}
+
+.mx-investment__name {
+  min-width: 0;
+}
+
+/* The arrow only earns its space once the row is open. */
+.mx-investment__go {
+  flex: none;
+  width: 0.75em;
+  height: 0.75em;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.mx-investment__go svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mx-investment:hover .mx-investment__go,
+.mx-investment:focus-within .mx-investment__go {
+  opacity: 1;
+}
+
+/* 0fr to 1fr animates a height the content decides. */
+.mx-investment__detail {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.4s cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+
+.mx-investment:hover .mx-investment__detail,
+.mx-investment:focus-within .mx-investment__detail {
+  grid-template-rows: 1fr;
+}
+
+.mx-investment__detail-inner {
+  overflow: hidden;
+}
+
+.mx-investment__tags {
+  display: block;
+  padding: 0 0.5rem 0.5rem;
+  font-size: 0.875rem;
+  color: var(--deep-space-blue);
+}
+
+@media screen and (max-width: 767px) {
+  .mx-investments {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# matrix.vc
 
-## Getting Started
+The Matrix site as a Next.js 16 App Router app. It's a port of the published
+matrix.vc page, matched against the live site rather than approximated: at
+1440px and 390px every measured element lands on the same coordinates.
 
-First, run the development server:
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev     # http://localhost:3000
+npm run build   # static prerender
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Structure
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Path | What's in it |
+| --- | --- |
+| `src/app/matrix.css` | The design system, ported from the live stylesheet: tokens, type scale, layout grid, hero pattern, section rules, breakpoints. |
+| `src/app/interactions.css` | What Webflow drove from its interactions engine, restated as CSS that React sets through custom properties. Also holds the grid placement Webflow emitted as per-node `#w-node-…` rules. |
+| `src/app/components/` | One component per section, plus `SiteNav`, `Wordmark` and `HeroPattern`. |
+| `src/lib/content.ts` | Every string, person, company and office on the page. The seam a CMS would plug into. |
+| `public/wordmark-*.svg` | The three pieces of the wordmark: `matr`, the mark, the `x`. Rendered small in the nav and full-width in the footer. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## How it scales
 
-## Learn More
+The whole layout rides on a fluid root font-size — `16 * (100vw / <design
+width>)`, with the design width stepping down at 991/767/479px and locking to
+16px past 1440px. Every `rem` resolves against it, so one set of rules covers
+every viewport. Change a breakpoint's divisor and that whole range rescales.
 
-To learn more about Next.js, take a look at the following resources:
+## Brand palette
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`matrix.css` carries the brand tokens: `--deep-space-blue` (#010611),
+`--canvas` (#F6F6F6), and `--b1` … `--b7`, the light blue the hero artwork is
+built from plus its multiplied densities. Per the brand guidelines the blues
+stay on the artwork and on light interaction states — the portfolio's expanding
+rows are the one interaction that uses B1.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## The hero pattern
 
-## Deploy on Vercel
+Eighty panels in one translucent blue (`#c5e5f3`), in ten groups offset against
+each other by 2% steps. The depth is `mix-blend-mode: multiply` stacking them
+up, not ten different blues. `HeroPattern` sets `--pattern-open` from 1 to 0
+over the first 150px of scroll; panel height and opacity follow it, so the field
+closes as you leave the fold.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Assets and licensing
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Fonts (Unica 77 LL), team portraits, investment logos and office photography are
+still served from the matrix.vc CDN. To bring them in-house, drop the files into
+`public/` and repoint `TEAM_ASSET` / `SITE_ASSET` in `src/lib/content.ts` and the
+`@font-face` rules at the top of `matrix.css`. Confirm the Unica 77 webfont
+licence covers self-hosting before moving the fonts.
+
+## Known differences from the live page
+
+- The portfolio list carries 147 companies to the live page's 146 — the extra is
+  Reach, which is in the team data this repo was seeded from.
+- Office photos render 2px taller, from the declared aspect ratio versus the
+  source file's intrinsic one.
+- There's no News section. The live page doesn't have one; it can be rebuilt in
+  this design language if it's wanted.
