@@ -26,7 +26,11 @@
   }
 }
 
-/* Tabs and filters are buttons and inputs here, not Webflow's anchors. */
+/* Filters are inputs here, not Webflow's anchors; the team links stay anchors. */
+.tab-link-team__link {
+  text-decoration: none;
+}
+
 .tab-link-team__link,
 .radio-filter {
   font-family: inherit;
@@ -135,6 +139,15 @@
   transition: width var(--logo-dur) var(--logo-ease);
 }
 
+/*
+ * "matr" keeps its width while .mask closes over it. Without this the global
+ * img { max-width: 100% } ties it to the mask, so it shrinks with it and the
+ * letters squash instead of being cut off.
+ */
+.logo-left {
+  max-width: none;
+}
+
 .logo-right {
   transition:
     transform var(--logo-dur) var(--logo-ease),
@@ -151,7 +164,7 @@
 
 .logo.is--collapsed .logo-right {
   opacity: 0;
-  transform: translateX(-1.5rem);
+  transform: translateX(-24px); /* px, as published — not 1.5rem */
 }
 
 @media screen and (max-width: 767px) {
@@ -206,6 +219,17 @@
  * height box with a bottom margin, hidden entirely on mobile. In the page
  * footer it's one of the four things that has to be there, at every width.
  */
+/*
+ * next/image writes 94x46 onto the partner mark, so max-height squeezed it
+ * into a 94px-wide box and the artwork floated in the middle of it — indented
+ * from the text column on phones, short of the right edge on desktop. Auto
+ * sizes let max-height scale the width with it, to the published 47x23.
+ */
+.logo-bottom {
+  width: auto;
+  height: auto;
+}
+
 .sitefoot__row .logo-wrapper.in-footer {
   display: flex;
   height: auto;
@@ -272,8 +296,7 @@
   transition: background-color 0.3s ease;
 }
 
-.mx-investment:hover,
-.mx-investment:focus-within {
+.mx-investment:has(:focus-visible) {
   background-color: var(--b1);
 }
 
@@ -282,6 +305,8 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
+  width: 100%;
+  text-align: left;
   padding: 0.25rem 0.5rem;
   color: var(--deep-space-blue);
   font-size: 1.75rem;
@@ -307,8 +332,7 @@
   height: 100%;
 }
 
-.mx-investment:hover .mx-investment__go,
-.mx-investment:focus-within .mx-investment__go {
+.mx-investment:has(:focus-visible) .mx-investment__go {
   opacity: 1;
 }
 
@@ -319,9 +343,33 @@
   transition: grid-template-rows 0.4s cubic-bezier(0.2, 0.6, 0.2, 1);
 }
 
-.mx-investment:hover .mx-investment__detail,
-.mx-investment:focus-within .mx-investment__detail {
+.mx-investment:has(:focus-visible) .mx-investment__detail {
   grid-template-rows: 1fr;
+}
+
+/*
+ * Hover only where there's a real pointer. On touch, a hover that reveals
+ * content makes iOS spend the first tap on the hover, and the wash sticks
+ * after the tap. Keyboard focus opens rows on its own via :focus-visible
+ * above; plain :focus-within would also fire on a tapped link, leaving the
+ * row open when the visitor comes back from the company's site.
+ */
+@media (hover: hover) {
+  .mx-investment:hover {
+    background-color: var(--b1);
+  }
+
+  .mx-investment:hover .mx-investment__go {
+    opacity: 1;
+  }
+
+  .mx-investment:hover .mx-investment__detail {
+    grid-template-rows: 1fr;
+  }
+
+  .office-photo:hover {
+    filter: none;
+  }
 }
 
 .mx-investment__detail-inner {
@@ -335,8 +383,129 @@
   color: var(--deep-space-blue);
 }
 
+/*
+ * The list stays two columns at every width, as published; the names step
+ * down with .text-size-large at each breakpoint rather than holding the
+ * desktop 1.75rem, which on a phone pushed it to one column of 147 big rows.
+ */
+@media screen and (max-width: 991px) {
+  .mx-investment__row {
+    font-size: 1.375rem;
+  }
+}
+
 @media screen and (max-width: 767px) {
+  .mx-investment__row {
+    font-size: 1.25rem;
+  }
+}
+
+/* Flush left like the published list; there's no hover wash to pad for. */
+@media screen and (max-width: 479px) {
   .mx-investments {
-    grid-template-columns: minmax(0, 1fr);
+    column-gap: 1rem;
+  }
+
+  .mx-investment__row {
+    padding: 0.125rem 0;
+    font-size: 1rem;
+  }
+
+  /* Its reserved width wraps "Broadband Access" and the like in a half column. */
+  .mx-investment__go {
+    display: none;
+  }
+}
+
+/*
+ * Section leads (Team, Portfolio) — grey until read. ScrollLead marks each
+ * word .is--read as the block beside it is scrolled through; the transition
+ * smooths the hand-off between words.
+ */
+.mx-lead-word {
+  color: var(--grey);
+  transition: color 0.35s ease;
+}
+
+.mx-lead-word.is--read {
+  color: inherit;
+}
+
+
+/*
+ * The strip behind the nav. Published at 31.25rem, which stops 20–28px short
+ * of the sticky section leads at every desktop width, so their line ends show
+ * past it as they pass under the nav. Half the page is the left column
+ * exactly: it covers the leads and stops where the right column starts.
+ * Below 992px matrix.css's own widths still apply.
+ */
+@media screen and (min-width: 992px) {
+  .head-bg__div {
+    width: 50%;
+  }
+}
+
+/*
+ * Office photos — in the portraits' monochrome until hovered. Plain grayscale
+ * reads harder than the portraits, so contrast is eased and the exposure
+ * lifted a touch to sit them in the same soft, even grey. Hovering brings the
+ * colour back, so the real rooms are there for anyone curious.
+ */
+.office-photo {
+  filter: grayscale(1) contrast(0.92) brightness(1.04);
+  transition: filter 0.6s ease;
+}
+
+/*
+ * Select Investments logos. next/image writes the placeholder 200x65 into
+ * each <img> as a height, so every logo was drawn into the same 119x58 box
+ * whatever its shape: wide marks were blown up and some SVGs stretched. With
+ * the height left to the file, each keeps its own proportions inside the
+ * published 60% / 4.0625rem limits, as on the live site.
+ */
+.investment-logo {
+  height: auto;
+}
+
+/*
+ * Touch hit areas. The published sizes are kept on screen, but on a finger
+ * they're 18–21px targets (social icons 20px square). An invisible ::after
+ * widens what a tap can land on, held inside half the gap to each neighbour
+ * so adjacent targets never overlap.
+ */
+@media (pointer: coarse) {
+  .social-icon,
+  .tab-link-team__link,
+  .radio-filter,
+  .nav-list-item {
+    position: relative;
+  }
+
+  .social-icon::after,
+  .tab-link-team__link::after,
+  .radio-filter::after,
+  .nav-list-item::after {
+    content: "";
+    position: absolute;
+  }
+
+  /* 20px icons, 10px apart → 30x40. */
+  .social-icon::after {
+    inset: -10px -5px;
+  }
+
+  /* One row of three, 10px apart → 41px tall. */
+  .tab-link-team__link::after {
+    inset: -10px -5px;
+  }
+
+  /* Wrapping comma-separated rows; only the 6px between words to share. */
+  .radio-filter::after {
+    inset: -6px -3px;
+  }
+
+  /* Stacked 5px apart, against the right edge → full-width rows. */
+  .nav-list-item::after {
+    inset: -2px -12px -3px -24px;
   }
 }

@@ -6,6 +6,8 @@
  * bucket (or local files in /public) when assets move.
  */
 
+import { type CompanyProfile, companyProfiles } from "./companyProfiles";
+
 const CDN = "https://cdn.prod.website-files.com";
 export const TEAM_ASSET = `${CDN}/663b9330caa37b52deb117a2/`;
 export const SITE_ASSET = `${CDN}/663b79ad4731f5c7c99029dd/`;
@@ -404,20 +406,116 @@ const companySeeds: CompanySeed[] = [
   ["Zong", "FinTech Acquired"],
 ];
 
-export type Company = { name: string; tags: string[]; href?: string };
+export type Company = { name: string; tags: string[]; href?: string } & CompanyProfile;
 
 export const companies: Company[] = companySeeds
-  .map(([name, tags, href]) => ({
-    name,
-    tags: tags ? tags.split(" ") : [],
-    href,
-  }))
+  .map(([name, tags, href]) => {
+    const profile = companyProfiles[name] ?? {};
+    /* Unapproved copy stays out of production; see companyProfiles.ts. */
+    const hidden = profile.isDraft && process.env.NODE_ENV === "production";
+    return {
+      ...profile,
+      name,
+      tags: tags ? tags.split(" ") : [],
+      href,
+      description: hidden ? undefined : profile.description,
+    };
+  })
   .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+
+/** Founded through exit, in order, leaving out whatever isn't known. */
+export function companyMilestones({ founded, partnered, ipo, badge }: Company) {
+  const year = (pattern: RegExp) => Number(badge?.match(pattern)?.[1]) || undefined;
+  return [
+    { label: "Founded", year: founded },
+    { label: "Partnered", year: partnered },
+    { label: "IPO", year: ipo ?? year(/^IPO · (\d{4})$/) },
+    { label: "Acquired", year: year(/^Acquired by .+ · (\d{4})$/) },
+  ].filter((milestone) => milestone.year);
+}
 
 const companyHrefByName = new Map(companies.filter((c) => c.href).map((c) => [c.name, c.href!]));
 
 export function companyHref(name: string) {
   return companyHrefByName.get(name);
+}
+
+/* -------------------------------------------------------------- articles */
+
+export type Article = {
+  /** The page lives at /articles/<slug>. */
+  slug: string;
+  title: string;
+  /** Publish date, YYYY-MM-DD. */
+  date: string;
+  /** Lists the article in this company's panel. Must match its name in the portfolio. */
+  company?: string;
+  /** One string per paragraph. */
+  body: string[];
+};
+
+const PLACEHOLDER_BODY = ["Placeholder: replace with the approved article before publishing."];
+
+/** Sample content from the mockups. Only 15Five has mockup copy; dates are placeholders. */
+export const articles: Article[] = [
+  {
+    slug: "investing-in-15five",
+    title: "Investing in 15Five",
+    date: "2026-10-21",
+    company: "15Five",
+    body: [
+      "The best companies make difficult work feel simple. 15Five gives managers a clear way to understand their teams, support their people, and build stronger organizations.",
+      "We first met the 15Five team while they were building a more useful rhythm between managers and employees. Their belief was straightforward: people do better work when expectations, feedback, and progress remain visible.",
+      "That idea matters because management systems often create more work than they remove. 15Five takes the opposite approach. The product turns recurring conversations into a lightweight habit and gives leaders a clearer view of where teams need help.",
+      "That durable point of view matters. 15Five has stayed focused on the relationship between strong managers, engaged teams, and company performance. That focus gives the company room to build an enduring platform.",
+    ],
+  },
+  {
+    slug: "general-medicine-series-b",
+    title: "General Medicine raises a $120M Series B",
+    date: "2026-10-21",
+    company: "General Medicine",
+    body: PLACEHOLDER_BODY,
+  },
+  {
+    slug: "takeoff-acquired-by-sierra",
+    title: "Congrats to Takeoff on their acquisition by Sierra!",
+    date: "2026-10-21",
+    body: PLACEHOLDER_BODY,
+  },
+  {
+    slug: "afterpay-joins-block",
+    title: "Afterpay Joins Block",
+    date: "2026-10-21",
+    company: "Afterpay",
+    body: PLACEHOLDER_BODY,
+  },
+];
+
+/**
+ * Slugs to feature above the fold on the homepage, for the week or so of an
+ * announcement. Usually empty, which hides the block; only the first three show.
+ */
+const promotedSlugs = ["general-medicine-series-b", "takeoff-acquired-by-sierra"];
+
+export const promotedArticles = promotedSlugs
+  .slice(0, 3)
+  .flatMap((slug) => articles.filter((a) => a.slug === slug));
+
+/** Newest first. ISO dates sort as strings. */
+export function companyArticles(name: string) {
+  return articles
+    .filter((a) => a.company === name)
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export function formatArticleDate(date: string) {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 }
 
 /* ------------------------------------------------------------------ news */

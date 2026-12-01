@@ -1,21 +1,18 @@
 import Image from "next/image";
 
 import { SITE_ASSET, copyright, footerLinks } from "@/lib/content";
-import Wordmark from "./Wordmark";
 
 const PARTNER_LOGO = `${SITE_ASSET}693a883f72be51f736aa82cc_matrix_partner_logo.svg`;
 
 /**
- * Closes the site: the wordmark at full page width, then the footer row —
- * links, copyright and the Matrix Partners mark — beneath it.
+ * Closes the site: the footer row — links, copyright and the Matrix Partners
+ * mark.
  */
 export default function SiteFooter() {
   return (
     <footer className="sitefoot">
       <div className="container">
         <div className="padding-all">
-          <Wordmark display decorative />
-
           <div className="layout-3-col sitefoot__row">
             <div className="layout-3-col-box">
               {footerLinks.map((link) => (

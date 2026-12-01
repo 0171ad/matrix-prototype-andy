@@ -1,12 +1,16 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 
+import CompanyPanel from "./CompanyPanel";
 import { ArrowIcon } from "./Icons";
+import ScrollLead from "./ScrollLead";
 
 import {
   TEAM_ASSET,
+  type Company,
   companies,
   featured,
   portfolioFilters,
@@ -20,6 +24,8 @@ const FILTER_ROWS = [portfolioFilters.status, portfolioFilters.sector];
 
 export default function Portfolio() {
   const [filter, setFilter] = useState(ALL);
+  const [selected, setSelected] = useState<Company | null>(null);
+  const panelRef = useRef<HTMLDialogElement>(null);
   const list = filter === ALL ? companies : companies.filter((c) => c.tags.includes(filter));
   const half = Math.ceil(list.length / 2);
   const columns = [list.slice(0, half), list.slice(half)];
@@ -50,7 +56,7 @@ export default function Portfolio() {
                     <p className="text-size-large">Portfolio</p>
                   </div>
                   <div className="max-width-medium indent">
-                    <p className="text-size-large">{sectionLeads.portfolio}</p>
+                    <ScrollLead className="text-size-large" text={sectionLeads.portfolio} />
                   </div>
                 </div>
               </div>
@@ -125,31 +131,23 @@ export default function Portfolio() {
                       {columns.map((column, columnIndex) => (
                       <div className="mx-investments__col" role="presentation" key={columnIndex}>
                       {column.map((company) => {
-                        const row = (
-                          <>
-                            <span className="mx-investment__name">{company.name}</span>
-                            {company.href && (
+                        return (
+                          <div role="listitem" className="mx-investment" key={company.name}>
+                            <button
+                              type="button"
+                              className="mx-investment__row"
+                              aria-haspopup="dialog"
+                              onClick={() => {
+                                /* Rendered first, so showModal() can focus what's inside. */
+                                flushSync(() => setSelected(company));
+                                panelRef.current?.showModal();
+                              }}
+                            >
+                              <span className="mx-investment__name">{company.name}</span>
                               <span className="mx-investment__go" aria-hidden="true">
                                 <ArrowIcon />
                               </span>
-                            )}
-                          </>
-                        );
-
-                        return (
-                          <div role="listitem" className="mx-investment" key={company.name}>
-                            {company.href ? (
-                              <a
-                                href={company.href}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="mx-investment__row"
-                              >
-                                {row}
-                              </a>
-                            ) : (
-                              <span className="mx-investment__row">{row}</span>
-                            )}
+                            </button>
                             {company.tags.length > 0 && (
                               <div className="mx-investment__detail">
                                 <div className="mx-investment__detail-inner">
@@ -172,6 +170,7 @@ export default function Portfolio() {
           </div>
         </div>
       </div>
+      <CompanyPanel company={selected} ref={panelRef} />
     </section>
   );
 }

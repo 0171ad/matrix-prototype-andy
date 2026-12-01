@@ -1,0 +1,257 @@
+/*
+ * loader.css — the opening.
+ *
+ * The totem draws itself over a field of Canvas and fills, the word slides out
+ * of it, and the field fades to the page. After nea.com's hairline wordmark
+ * draw. See Loader.tsx for the geometry and for why the sequence is CSS rather
+ * than JS.
+ *
+ * One clock, laid out here so the overlaps stay legible as a schedule rather
+ * than as magic delays scattered through the file.
+ *
+ *   0.14s  ┌ asterisk traces ──┐
+ *   0.89s                       ┌ box traces: TR → BR → BL → TL → TR ─┐
+ *   1.75s                                                           ┌ pause 0.2s ┐
+ *   1.95s                                                                        ┌ fill wipes down ┐
+ *   2.49s                                                                   ┌ matr ← totem → x ──┐
+ *   3.20s                                                                                        ┌ hold ┐
+ *   3.56s                                                                                               ┌ fly to nav / fade ┐
+ *   4.46s                                                                                                                   ┌ copy rises ┐
+ *
+ * With JS the word flies into the nav wordmark over 0.9s while the field
+ * fades (Loader.tsx); without it the field just fades, done by 4.05s.
+ *
+ * Nothing is on the field at 0s, and each step waits for the one before it to
+ * finish: the box doesn't start until the asterisk is closed.
+ *
+ * The hold is deliberate. Without it the word lands and the fade is already
+ * going, so the finished wordmark — the thing the whole sequence is building —
+ * is never actually seen standing still.
+ */
+
+.mx-opening {
+  --draw-ease: cubic-bezier(0.86, 0, 0.07, 1); /* the wordmark's own curve */
+
+  position: fixed;
+  inset: 0;
+  z-index: 10000000; /* over .nav-main, which sits at 9999999 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--canvas);
+  animation: mx-opening-curtain 0.49s ease 3.56s forwards;
+}
+
+/*
+ * The overlay is removed on a timer, but the animation is what makes it safe:
+ * ending `forwards` on hidden means a page whose JS never runs still clears
+ * it. Nothing here waits on a signal that might not arrive.
+ */
+@keyframes mx-opening-curtain {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.mx-opening__wordmark {
+  width: min(80vw, 24rem);
+  height: auto;
+  overflow: visible;
+  animation: mx-opening-settle 0.49s ease 3.56s forwards;
+}
+
+/* On phones 80vw fills the screen edge to edge; hold it to about half. */
+@media screen and (max-width: 767px) {
+  .mx-opening__wordmark {
+    width: 55vw;
+  }
+}
+
+/* The mark eases back a touch as the field goes, rather than holding dead still. */
+@keyframes mx-opening-settle {
+  to {
+    transform: scale(0.97);
+  }
+}
+
+/* ------------------------------------------------------------- the draw */
+
+/*
+ * Each outline traces itself, then hands the mark to the fill and goes. The
+ * second half of that matters: a stroke left under the finished mark would
+ * fatten its edges by half a stroke width. The two are the same colour on the
+ * same geometry, so the handover itself is invisible.
+ */
+.mx-opening__stroke {
+  fill: none;
+  stroke: var(--deep-space-blue);
+  /*
+   * In viewBox units: the wordmark is 139 units across at up to 24rem, so
+   * 0.36 is about a device pixel. Not non-scaling-stroke — Chrome measures
+   * dashes for those in screen pixels, which breaks the pathLength={1}
+   * normalisation and leaks the "hidden" outline on screen before its draw.
+   */
+  stroke-width: 0.36;
+  /*
+   * One dash the length of the path, then a gap longer than it. With a gap of
+   * exactly 1 the next dash starts right at the path's end, and Chrome paints
+   * a sliver of it there before the draw has begun.
+   */
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+  /*
+   * Even fully offset, Chrome paints a sub-pixel dot where the dash meets the
+   * start of the path. Each outline stays invisible until its draw begins,
+   * and the draw keyframes switch it on.
+   */
+  opacity: 0;
+  animation:
+    mx-opening-draw var(--draw-dur) var(--draw-curve) var(--draw-delay) forwards,
+    mx-opening-undraw 0.3s ease 2.45s forwards;
+}
+
+.mx-opening__stroke--asterisk {
+  --draw-dur: 0.71s;
+  --draw-delay: 0.14s;
+  --draw-curve: var(--draw-ease);
+}
+
+/*
+ * Starts once the asterisk has closed, at the top-right corner (see BOX in
+ * Loader.tsx). Linear, so each of the four sides is laid down at the same
+ * pace and reads as its own line rather than a single eased sweep.
+ */
+.mx-opening__stroke--box {
+  --draw-dur: 0.86s;
+  --draw-delay: 0.89s;
+  --draw-curve: linear;
+}
+
+@keyframes mx-opening-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes mx-opening-undraw {
+  to {
+    opacity: 0;
+  }
+}
+
+/* ------------------------------------------------------------- the fill */
+
+/*
+ * The box closes at 1.75s and holds as an outline for a beat, then the fill
+ * wipes down through it from the top: the fill is whole from the start, and
+ * its clip (a rect in Loader.tsx) grows from nothing at the top edge to the
+ * full box. The outlines stay on until it lands, then hand over to it.
+ *
+ * scaleY on the rect rather than animating its height, which Safari won't
+ * animate as a CSS property.
+ */
+.mx-opening__fill {
+  fill: var(--deep-space-blue);
+}
+
+.mx-opening__wipe {
+  transform-box: fill-box;
+  transform-origin: top;
+  transform: scaleY(0);
+  animation: mx-opening-wipe 0.5s cubic-bezier(0.65, 0, 0.35, 1) 1.95s forwards;
+}
+
+@keyframes mx-opening-wipe {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ------------------------------------------------------------- the word */
+
+/*
+ * Transforms on SVG content are in user units, so these px are viewBox units.
+ *
+ * The word group starts shifted so the totem's centre (103.2) sits on the
+ * viewBox's (69.5), then drifts back as the letters arrive and the finished
+ * wordmark ends centred.
+ */
+.mx-opening__word {
+  transform: translateX(-33.7px);
+  animation: mx-opening-out 0.71s var(--draw-ease) 2.49s forwards;
+}
+
+/*
+ * Each half starts tucked behind the box, the clip in Loader.tsx hiding it,
+ * and slides out to its place: "matr" to the left, "x" to the right.
+ */
+.mx-opening__letters {
+  fill: var(--deep-space-blue);
+  animation: mx-opening-out 0.71s var(--draw-ease) 2.49s forwards;
+}
+
+.mx-opening__letters--left {
+  transform: translateX(94px);
+}
+
+.mx-opening__letters--right {
+  transform: translateX(-26px); /* its widest point clears the clip at 114 */
+}
+
+@keyframes mx-opening-out {
+  to {
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------ the reveal */
+
+/*
+ * The hero copy, revealed once the opening is over. It sits on the same clock
+ * as the opening because it's the opening's last beat: it waits for the word
+ * to land in the nav (FLY_AT_MS + FLY_MS in Loader.tsx, 4.46s), so the eye
+ * follows the mark home first and then drops to the copy as it starts moving.
+ *
+ * Each word rises a short way into place and fades up, 0.022s behind the one
+ * before; the copy's ~60 words ripple through in about 1.3s. Hero.tsx sets
+ * --i.
+ *
+ * The words are inline and moved with relative `top`, not transforms. A
+ * transform needs an inline-block, and an inline-block can't be kerned against
+ * the space beside it: that alone widened "specific vision" by 0.8px, past
+ * the 18rem column, and re-wrapped the paragraph. Relative offsets leave the
+ * text shaped and laid out exactly as it is at rest.
+ */
+.mx-reveal {
+  position: relative;
+  top: 0.6em;
+  opacity: 0;
+  animation: mx-reveal-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1)
+    calc(4.46s + var(--i) * 0.022s) forwards;
+}
+
+@keyframes mx-reveal-rise {
+  to {
+    top: 0;
+    opacity: 1;
+  }
+}
+
+/*
+ * Reduced motion: interactions.css already collapses every duration to
+ * 0.01ms, which lands the opening on its end state at once — the overlay
+ * hidden, the mark solid. The copy's delays survive that, though, and would
+ * hold it hidden for four seconds behind an overlay that has already gone.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .mx-reveal {
+    animation-delay: 0s !important;
+  }
+}

@@ -34,7 +34,7 @@ export default function Contact() {
                       width={824}
                       height={552}
                       sizes="(max-width: 991px) 100vw, 824px"
-                      className="img"
+                      className="img office-photo"
                     />
                     <div className="img-caption mobile-padding-h">
                       <div className="location-address">
